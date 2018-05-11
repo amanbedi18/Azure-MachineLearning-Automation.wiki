@@ -21,3 +21,23 @@ With the use of the sample script one can achieve the following
 5. Run the experiment to test if everything works.
 6. On successful execution publish the experiment as a web service for client applications to consume the same.
 
+## Pre-Configuration:
+
+The following steps are required to configure the necessary files before executing the deployment script:
+
+1. Install the Azure ML PowerShell module from the link in the description.
+2. Open the config.json: This file will be used as a context provider for the script to execute the steps with respect to the Azure Machine Learning workspace configured by the same.
+
+* Replace the value of Location variable with the location of the Azure Machine Learning workspace.
+* Replace the value of WorkspaceId variable with the workspace Id copied from Azure Machine Learning Workspace portal.
+* Replace the value of AuthorizationTokenvariable with the Authorization Token copied from Azure Machine Learning Workspace portal.
+
+3. Open the AMLExperiments.json: This file will provide the list of experiments that are to be copied from the source workspace to the target workspace. In case of one experiment, it will have only one entry in the AMLExperiments array object.
+* Replace the value of EXP_name variable with the name of the Azure Machine Learning Experiment.
+* Add as many objects with EXP_name initialized as the number of experiments in the workspace.
+* Leave out the LS_name field as default for now. It will be dealt with during ADF Automation Walkthrough as it would include consuming the published web service for the given experiment to be consumed by an ADF linked service.
+
+4. Open the ADF.Parameters_Dev.json: This file contains configuration values required for the SQL servcer as well as 
+
+
+
