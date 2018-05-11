@@ -17,9 +17,9 @@ _Link to module : https://github.com/hning86/azuremlps_
 
 1. Deploy existing Azure Machine Learning experiments from one workspace to another.
 2. Import data sets and models alongwith the experiment metadata.
-3. As the SQL nodes in the experiment need to be authenticated, the same cannot be automated but is implemented through a 4 minutes time-out halt of the script so that the user can go to AML workspace, authenticate the nodes and once the same is done, the script will resume execution.
-5. Run the experiment to test if everything works.
-6. On successful execution publish the experiment as a web service for client applications to consume the same.
+3. As the SQL nodes in the experiment need to be authenticated, the same cannot be automated but is implemented through a 5 minutes time-out halt of the script so that the user can go to AML workspace, authenticate the nodes and once the same is done, the script will resume execution.
+4. Run the experiment to test if everything works.
+5. On successful execution publish the experiment as a web service for client applications to consume the same.
 
 ## Pre-Configuration:
 
@@ -59,7 +59,26 @@ _Link to module : https://github.com/hning86/azuremlps_
 * TenantId = tenant id of azure ad
 * ClientKey = client secret of azure spn
 
-
+### The script performs the following steps:
  
+1. Parses the adf template parameters file by combining the **templatefilepath** and **env** variables and gets the values for SQL server name, SQL server database name & SQL server admin user name.
+2. Parses the AMLExperiments file by combining **templatefilepath** with **"AMLExperiments.json"** & gets the names of AML experiments configured to be deployed.
+4. For every experiment discovered from **AMLExperiments.json** file, the following steps are performed:
 
+* Set azure context to target azure subscription & AML context to target AML workspace by dynamically obtaining AML config values of the target workspace and updating the **config.json** and check if the experiment already exist there with **state** as **finished**, if so: skip the experiment in the loop else continue execution.
+* Set azure context to source azure subscription & AML context to source AML workspace by dynamically obtaining AML config values of the source workspace and updating the **config.json** Get & get the reference to the experiment from the source workspace.
+* **Copy** the experiment from source to target workspace (this will ensure the data set, models and metadata is copied).
+* Set azure context to target azure subscription & AML context to target AML workspace by dynamically obtaining AML config values of the target workspace and updating the **config.json** & get reference to the experiment from the target workspace.
+* Export the experiment to a file and save it in **ExportedExperimentGraphs** folder by forming the full file path for the same by using the **executionPath** & **target experiment description**.
+* The experiment is exported as a json file. The script will modify the json file so that all SQL nodes in the experiment point to the new SQL server (target SQL server details obtained from **ADFparameters.json** file previously).
+* The copied experiment is removed from target workspace and a new experiment is created with same name as that of the source workspace experiment but imported with updated json.
+* This will ensure that the experiment points to new SQL server configuration instead of the one defined in the source workspace experiment.
+* Now a timeout of **5 minutes** is set which polls for authentication status of all SQL nodes in the experiment. If the user enters the password and authorizes the connection to each node in the target workspace experiments within 5 minutes then the script will continue execution else it will break out of the timeout logic and skip to next experiment in the outermost loop. _(Tip: In order to identify the SQL node, the script matches the Comment property of the node to a predefined comment which should match with that of the SQL node in source workspace experiment & should be the case for all SQL nodes)_.
+* Once all nodes are authroized the execution will break out of the 5 minute stop watch loop for polling authorization status and start the experiment run.
+* If the expirement run fails, the script will throw an error else execution will proceed further.
+* Finally the **GetWebServiceDetails** function will be called and the experiment name will be passed to the same via the **expName** parameter.
+* This function will publish the experiment in the target worksapce as a **web service** and fetch the **web service end point as well as the API key** and update the 2 values in the **ADF.Parameters.json** file against the object in **amlConfiguration** corresponding to the experiment in the target workspace by searching through the **name** property of the experiment and matching it with **amlName** property. This is the reason why each experiment name was entered in the **amlConfiguration** object during the **pre-configuration** steps.
+* Finally the file is saved and all steps are repeated for each experiment name in the **expNames** array.
+
+On successful execution of the script, the experiments will be copied from source workspace to target workspace with data sets, models and metadata, along with updated SQL server endpoints in the SQL server nodes (authorized by manual intervention of typing the password in the password field for SQL server authorization for each such node), doing a test run for the experiment, publishing as a web service and saving the web service end point and API key to the **ADFParameters.json** config file so that the same can now be used to dynamically create linked service against the AML experiment for ADF to consume the same and call the AML experiment in the target workspace.
 
