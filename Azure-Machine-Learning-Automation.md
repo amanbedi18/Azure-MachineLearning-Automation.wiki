@@ -4,7 +4,7 @@
 
 ### This repository contains a sample PowerShell script made by utilizing Azure Machine Learning PowerShell module.
 
-_Link to module : https://github.com/hning86/azuremlps _
+_Link to module : https://github.com/hning86/azuremlps_
 
 ### This walk-through is based on a Machine learning experiment in Azure Machine Learning Workspace as follows: 
 
